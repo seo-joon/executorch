@@ -125,13 +125,12 @@ def _prefer_table_for_quantized_leaky_relu(
 ):
     """Temporarily prefer TABLE lowering while preparing a quantized graph.
 
-    The transform-for-annotation pipeline runs before qparams are attached. If
-    LeakyReLU remains on the default DECOMPOSE setting there, quantized
-    leaky_relu nodes are broken into primitive ops too early and can no longer
-    reach InsertTableOpsPass later. Keep the compile-spec default unchanged for
-    normal FP/TOSA lowering and only override this choice while quantizer
-    preprocessing is running.
-
+    The transform-for-annotation pipeline runs before qparams are
+    attached. If LeakyReLU remains on the default DECOMPOSE setting
+    there, quantized leaky_relu nodes are broken into primitive ops too
+    early and can no longer reach InsertTableOpsPass later. Keep the
+    compile-spec default unchanged for normal FP/TOSA lowering and only
+    override this choice while quantizer preprocessing is running.
     """
     original_config = compile_spec._get_pass_pipeline_config()
     if original_config.leaky_relu is LeakyReLULoweringConfig.TABLE:
@@ -173,7 +172,6 @@ def get_cond_while_submodules_ao(
 
     Quantization handles ``while_loop`` body functions natively in torchao, so
     only the ``while_loop`` cond function is processed explicitly there.
-
     """
     if not apply_quantization:
         return get_cond_while_submodules(graph_module)
@@ -219,7 +217,6 @@ def get_symmetric_quantization_config(
     Returns:
         QuantizationConfig: Quantization settings for activations, weights, and
         bias.
-
     """
     extra_args: Dict[str, Any] = {"eps": eps}
     if is_qat:
@@ -347,7 +344,6 @@ def get_vgf_snorm_quantization_config(
     Returns:
         VGFQuantizationConfig: VGF quantization settings using the SNORM-safe
         activation range ``[-127, 127]``.
-
     """
     config = get_symmetric_quantization_config(
         is_per_channel=is_per_channel,
@@ -375,9 +371,8 @@ def get_uint8_io_quantization_config(
 ) -> QuantizationConfig:
     """Create a uint8 IO quantization config for TOSA backends.
 
-    This config is intended for model inputs/outputs only. Internal tensors
-    should remain int8 for TOSA INT lowering.
-
+    This config is intended for model inputs/outputs only. Internal
+    tensors should remain int8 for TOSA INT lowering.
     """
     extra_args: Dict[str, Any] = {"eps": eps}
     if is_qat:
@@ -521,9 +516,8 @@ def get_symmetric_a16w8_quantization_config(
 NodeFilterType = Callable[[Node], bool]
 """Type for a Node Filter used by annotators.
 
-A Node filter is a function that takes a Node and returns whether the node
-should be annotated or not.
-
+A Node filter is a function that takes a Node and returns whether the
+node should be annotated or not.
 """
 
 
@@ -546,7 +540,6 @@ def _get_module_type_filter(tp: Callable) -> NodeFilterType:
     >> module_type_filter = _get_module_type_filter(Sub)
     >> print(module_type_filter(node))
     True  # the node is from the submodule `Sub` (same for `Block` and `Linear`)
-
     """
     tp_str = tp.__module__ + "." + tp.__qualname__
 
@@ -575,7 +568,6 @@ def _get_not_module_type_or_name_filter(
     Returns:
         NodeFilterType: Filter that returns True when the node does not match
         any provided module type or name.
-
     """
     module_type_filters = [_get_module_type_filter(tp) for tp in tp_list]
     module_name_list_filters = [get_module_name_filter(m) for m in module_name_list]
@@ -603,7 +595,6 @@ def _strip_exported_program_guards(model: GraphModule) -> None:
     targeting ``_guards_fn``. The Arm annotation passes cannot lower that node.
     This is equivalent to using ``module(check_guards=False)`` for PT2E;
     unrelated call_module nodes must not be removed.
-
     """
     guard_nodes = [
         node
@@ -636,7 +627,6 @@ class TOSAQuantizer(Quantizer):
         The composable quantizer is now the default implementation. Setting
         ``use_composable_quantizer=False`` is deprecated and will be removed in
         two minor releases.
-
     """
 
     def __init__(
@@ -650,7 +640,6 @@ class TOSAQuantizer(Quantizer):
             The composable quantizer is now the default implementation.
             Setting ``use_composable_quantizer=False`` is deprecated and will
             be removed in two minor releases.
-
         """
         self.use_composable_quantizer = use_composable_quantizer
         self.quantizer: _TOSAQuantizerV1 | _TOSAQuantizerV2
@@ -802,7 +791,6 @@ class TOSAQuantizer(Quantizer):
             quantization_config (Optional[QuantizationConfig]): Configuration to
                 apply to modules that are not captured by name or type filters.
                 ``None`` indicates no quantization.
-
         """
         self.quantizer.set_global(quantization_config)
         return self
@@ -821,7 +809,6 @@ class TOSAQuantizer(Quantizer):
             quantization_config (Optional[QuantizationConfig]): Configuration to
                 apply to submodules of the given type. ``None`` indicates no
                 quantization.
-
         """
         self.quantizer.set_module_type(module_type, quantization_config)
         return self
@@ -839,7 +826,6 @@ class TOSAQuantizer(Quantizer):
             quantization_config (Optional[QuantizationConfig]): Configuration
                 applied to the named submodule. ``None`` indicates no
                 quantization.
-
         """
         self.quantizer.set_module_name(module_name, quantization_config)
         return self
@@ -853,7 +839,6 @@ class TOSAQuantizer(Quantizer):
             quantization_config (Optional[QuantizationConfig]): Configuration
                 describing activation quantization for model inputs and outputs.
                 ``None`` indicates no quantization.
-
         """
         self.quantizer.set_io(quantization_config)
         return self
@@ -884,7 +869,6 @@ class TOSAQuantizer(Quantizer):
                 describing quantization settings for nodes matched by the provided
                 NodeFinder. ``None`` indicates no quantization.
             node_finder (NodeFinder): Predicate used to select nodes.
-
         """
         if self.use_composable_quantizer:
             return self.quantizer.set_node_finder(quantization_config, node_finder)  # type: ignore[union-attr,return-value]
@@ -930,7 +914,6 @@ class TOSAQuantizer(Quantizer):
 
         Returns:
             GraphModule: Transformed model prepared for annotation.
-
         """
         _strip_exported_program_guards(model)
         return self.quantizer.transform_for_annotation(model)
@@ -945,7 +928,6 @@ class TOSAQuantizer(Quantizer):
 
         Returns:
             GraphModule: Annotated model ready for export.
-
         """
         return self.quantizer.annotate(model)
 
@@ -961,7 +943,6 @@ class TOSAQuantizer(Quantizer):
         Raises:
             ValueError: If tensor inputs for any operator span more than one
                 device.
-
         """
         for node in model.graph.nodes:
             if node.op != "call_function":
@@ -1011,7 +992,6 @@ class TOSAQuantizer(Quantizer):
 
         Returns:
             GraphModule: The quantized model.
-
         """
         prepare_fn = prepare_qat_pt2e if is_qat else prepare_pt2e
 
@@ -1126,11 +1106,10 @@ class _TOSAQuantizerV1(Quantizer):
     def _set_disallow_tfa_for_nodes(self, model: GraphModule) -> None:
         """Populate `disallow_tfa` metadata for each FX node.
 
-        Transform-for-annotation passes inspect this flag to decide whether they
-        may transform a node. Typically, a node should not be transformed in
-        case it is not to be quantized, which is relevant for partially
-        quantized models.
-
+        Transform-for-annotation passes inspect this flag to decide
+        whether they may transform a node. Typically, a node should not
+        be transformed in case it is not to be quantized, which is
+        relevant for partially quantized models.
         """
         # First, set all nodes according to global config
         for node in model.graph.nodes:
@@ -1177,7 +1156,6 @@ class _TOSAQuantizerV1(Quantizer):
 
         Returns:
             GraphModule: Model populated with quantization annotations.
-
         """
         # TODO: implement the support for None to be canceling out previous annotations
         if quantization_config is None:
@@ -1197,7 +1175,6 @@ class _TOSAQuantizerV1(Quantizer):
 
         Returns:
             GraphModule: Annotated model after applying configured filters.
-
         """
         if self.io_config:
             self._annotate_io(model, self.io_config)
@@ -1233,7 +1210,6 @@ class _TOSAQuantizerV1(Quantizer):
             model (GraphModule): GraphModule being annotated.
             quantization_config (QuantizationConfig): Activation qspecs to apply
                 to IO nodes.
-
         """
         for node in model.graph.nodes:
             if is_annotated(node):
@@ -1308,9 +1284,9 @@ class _TOSAQuantizerV2(ComposableQuantizer):
     def quantizers(self) -> List[Quantizer]:
         """Return the configured quantizers in order of precedence.
 
-        The returned list is a shallow copy; quantizer instances are shared. The
-        global config and shared_qspec_quantizer are applied last.
-
+        The returned list is a shallow copy; quantizer instances are
+        shared. The global config and shared_qspec_quantizer are applied
+        last.
         """
         quantizers = self._quantizers.copy()
         if self.global_quantizer is not None:
@@ -1456,7 +1432,6 @@ The following nodes are not marked for quantization and will not be decomposed i
         """Add a quantizer targeting nodes found by the provided finder.
 
         ``None`` indicates no quantization for matched nodes.
-
         """
         quantizer = PatternQuantizer(
             quantization_config, node_finder, self.pattern_matcher
@@ -1470,7 +1445,6 @@ The following nodes are not marked for quantization and will not be decomposed i
         """Set the default quantization config for all nodes.
 
         ``None`` indicates no quantization.
-
         """
         node_finder = GlobalNodeFinder()
         self.global_quantizer = PatternQuantizer(
@@ -1521,7 +1495,6 @@ The following nodes are not marked for quantization and will not be decomposed i
             quantization_config (Optional[QuantizationConfig]): Configuration
                 describing activation quantization for model inputs and outputs.
                 ``None`` indicates no quantization.
-
         """
         input_finder = InputNodeFinder()
         output_finder = OutputNodeFinder()
@@ -1546,7 +1519,6 @@ class EthosUQuantizer(TOSAQuantizer):
             and will be removed in two minor releases. See
             [issue #17701](https://github.com/pytorch/executorch/issues/17701)
             for details.
-
     """
 
     def __init__(
@@ -1573,7 +1545,6 @@ class VgfQuantizer(TOSAQuantizer):
             and will be removed in two minor releases. See
             [issue #17701](https://github.com/pytorch/executorch/issues/17701)
             for details.
-
     """
 
     def __init__(
