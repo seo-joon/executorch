@@ -5,10 +5,9 @@
 # LICENSE file in the root directory of this source tree.
 """Provide quantization configuration helpers for the Arm backend.
 
-Define a small dataclass to carry activation/weight/bias specs and helper
-accessors that validate specs before use. Use this module to build and validate
-quantization specs consumed by the annotator.
-
+Define a small dataclass to carry activation/weight/bias specs and
+helper accessors that validate specs before use. Use this module to
+build and validate quantization specs consumed by the annotator.
 """
 
 from dataclasses import dataclass, replace
@@ -159,7 +158,6 @@ class QuantizationConfig:
             and returns its spec. Factories must not mutate the configuration.
         weight (Optional[QuantizationSpec]): Spec for weights.
         bias (Optional[QuantizationSpec]): Spec for bias values.
-
     """
 
     input_activation: Optional[QuantizationSpecBase]
@@ -185,7 +183,6 @@ class QuantizationConfig:
 
         Raises:
             ValueError: If the qscheme is not per-tensor affine or symmetric.
-
         """
         if self.input_activation is None:
             return None
@@ -219,7 +216,6 @@ class QuantizationConfig:
         Raises:
             ValueError: If a factory requires a missing node, or the resulting
                 qscheme is not per-tensor affine or symmetric.
-
         """
         output_activation = self.output_activation
         if callable(output_activation):
@@ -252,7 +248,6 @@ class QuantizationConfig:
 
         Raises:
             ValueError: If the qscheme is not a supported static scheme.
-
         """
         if self.weight is None:
             return None
@@ -285,7 +280,6 @@ class QuantizationConfig:
             ValueError: If deriving qparams sees an unexpected number of
                 observers/fake-quantizers, or if a provided bias dtype is not
                 floating-point.
-
         """
         if self.bias is None or node is None:
             return None
@@ -318,7 +312,6 @@ class QuantizationConfig:
 
             Raises:
                 ValueError: If the list does not contain exactly two items.
-
             """
             # Validate expected number of observers/fake-quantizes
             if len(obs_or_fqs) != 2:
@@ -427,14 +420,13 @@ class TOSAQuantizationConfig(QuantizationConfig):
     def get_input_act_qspec(self, node=None, input_node=None):
         """Return the configured input quantization spec.
 
-        For comparison operators, make sure that both inputs share the same
-        quantization spec, by returning a SharedQuantizationSpec that ties the
-        quantization of both inputs together.
+        For comparison operators, make sure that both inputs share the
+        same quantization spec, by returning a SharedQuantizationSpec
+        that ties the quantization of both inputs together.
 
         For trigonometric ops, ensure that input spec has fixed qparams.
 
         For other operators, return the default input activation spec.
-
         """
         # MLETORCH-1853: Fix lazy import when moving files around
         from executorch.backends.arm.quantizer.quantization_annotator import (
@@ -476,7 +468,6 @@ class TOSAQuantizationConfig(QuantizationConfig):
         `ch_axis=1` to match the IOHW weight format used by TOSA, instead of
         the default `ch_axis=0`. If no weight spec is configured, return
         ``None``.
-
         """
         weight_qspec = super().get_weight_qspec()
         if (
@@ -505,7 +496,6 @@ class TOSAQuantizationConfig(QuantizationConfig):
         If no weight spec is configured, return ``None``.
         If node is a `to.dtype` operator, returns a fixed quantization spec if the input is integer and the output is float32.
         An explicit output activation factory takes precedence over these rules.
-
         """
         if node is None or callable(self.output_activation):
             return super().get_output_act_qspec(node)
@@ -613,7 +603,6 @@ def get_int8_matmul_accumulator_qspec(
     Raises:
         ValueError: If the node or input spec is unsupported, or its reduction
             can overflow INT32 accumulation.
-
     """
     if node.target not in (
         torch.ops.aten.bmm.default,
@@ -700,7 +689,6 @@ class VGFQuantizationConfig(TOSAQuantizationConfig):
 
         Returns:
             Optional[QuantizationSpecBase]: Input activation spec, or ``None``.
-
         """
         if (
             node is not None
@@ -721,7 +709,6 @@ class VGFQuantizationConfig(TOSAQuantizationConfig):
 
         Returns:
             Optional[QuantizationSpecBase]: Output activation spec, or ``None``.
-
         """
         if node is not None and _is_canonical_flow_offset_grid_sampler(node):
             qspec = QuantizationConfig.get_output_act_qspec(self, node)

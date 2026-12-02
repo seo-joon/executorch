@@ -23,12 +23,12 @@ from torch.fx.node import Node
 class LowerInt16RsqrtPass(ArmPass):
     """Lower quantized int16 rsqrt via range reduction instead of a full LUT.
 
-    The generic int16 TOSA TABLE lowering samples uniformly over the whole
-    calibrated activation range. That is numerically poor for rsqrt near zero.
-    This pass rewrites the quantized int16 rsqrt path so the TABLE only sees a
-    normalized positive code range [8192, 32767]. A per-element power-of-two
-    factor is then reapplied with integer shifts.
-
+    The generic int16 TOSA TABLE lowering samples uniformly over the
+    whole calibrated activation range. That is numerically poor for
+    rsqrt near zero. This pass rewrites the quantized int16 rsqrt path
+    so the TABLE only sees a normalized positive code range [8192,
+    32767]. A per-element power-of-two factor is then reapplied with
+    integer shifts.
     """
 
     _passes_required_after: Set[Type[ExportPass]] = set()
